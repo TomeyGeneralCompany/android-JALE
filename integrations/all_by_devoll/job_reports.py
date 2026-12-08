@@ -118,10 +118,15 @@ def report_text(ticket,record,settlement):
     return "\n".join(lines)
 
 def send_report(destination,subject,body):
-    user=os.getenv("ABD_REPORT_SMTP_USER") or os.getenv("ABD_IMAP_USER","")
-    password=os.getenv("ABD_REPORT_SMTP_APP_PASSWORD") or os.getenv("ABD_IMAP_APP_PASSWORD","")
+    candidates = (
+        (os.getenv("ABD_REPORT_SMTP_USER") or "").strip(),
+        (os.getenv("ABD_IMAP_USER") or "").strip(),
+    )
+    user = next((address for address in candidates
+                 if re.fullmatch(r"[^@\\s]+@[^@\\s]+\\.[^@\\s]+", address)), "")
+    password=(os.getenv("ABD_REPORT_SMTP_APP_PASSWORD") or "").strip() or (os.getenv("ABD_IMAP_APP_PASSWORD") or "").strip()
     if not user or not password:
-        raise RuntimeError("Configure business Gmail credentials for owner reports")
+        raise RuntimeError("Configure a valid business Gmail sender address and app password for owner reports")
     msg=EmailMessage()
     msg["From"]=user
     msg["To"]=destination
